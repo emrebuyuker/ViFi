@@ -27,4 +27,13 @@ class QuestionFigureRatioTest {
         assertEquals(0.1f, ratio(5000, 10), 0.0001f)
         assertEquals(2f, ratio(100, 1000), 0.0001f)
     }
+
+    @Test
+    fun `the full screen zoom counts from the fitted size of a small figure`() {
+        fun fit(width: Int?, height: Int?) = QuestionFigure("p.jpg", width, height).enlargementToFit(1080, 2400)
+        assertEquals(3.6f, fit(300, 200), 0.0001f)
+        assertEquals("a larger figure is not reduced", 1f, fit(1600, 1000), 0.0001f)
+        assertEquals("the tighter side decides", 2f, fit(100, 1200), 0.0001f)
+        assertEquals(1f, fit(null, 800), 0.0001f)
+    }
 }

@@ -15,6 +15,9 @@ package com.salticusteam.vifi.core.designsystem.math
  * Whitespace characters (no-break space, thin space …) become a plain space. When there are more distinct characters
  * than usable placeholders, [substitute] returns `null` and the formula falls back to its source text.
  *
+ * LaTeX's decimal comma `{,}` travels the same way (4.3.0): the parser ignores the braces and would space the comma
+ * like a separator ("4, 39"), while a placeholder atom is an ordinary symbol / digit and comes back as a plain comma.
+ *
  * Pure (no Android classes); the restore walk over the parsed atoms lives in [MathTypesetter].
  */
 internal object MathUnicode {
@@ -27,11 +30,17 @@ internal object MathUnicode {
     private const val FIRST_PRINTABLE = 0x21
     private const val LAST_PRINTABLE = 0x7E
 
-    fun needsSubstitution(latex: String): Boolean = latex.any { it.code > LAST_PRINTABLE }
+    /** Stands for `{,}` while the placeholders are chosen (private use, so never a character of the formula). */
+    private const val DECIMAL_COMMA = "\uE001"
+    private val DECIMAL_COMMA_SOURCE = Regex("""(?<!\\)\{,\}""")
 
-    /** [latex] made parser-safe, or `null` when it holds more distinct non-ASCII characters than placeholders exist. */
-    fun substitute(latex: String): Substitution? {
-        if (!needsSubstitution(latex)) return Substitution(latex, emptyMap())
+    fun needsSubstitution(latex: String): Boolean =
+        latex.any { it.code > LAST_PRINTABLE } || DECIMAL_COMMA_SOURCE.containsMatchIn(latex)
+
+    /** [formula] made parser-safe, or `null` when it holds more distinct non-ASCII characters than placeholders exist. */
+    fun substitute(formula: String): Substitution? {
+        if (!needsSubstitution(formula)) return Substitution(formula, emptyMap())
+        val latex = DECIMAL_COMMA_SOURCE.replace(formula, DECIMAL_COMMA)
 
         val used = latex.filter { it.code in FIRST_PRINTABLE..LAST_PRINTABLE }.toSet()
         val letterSafe = HashMap<String, Boolean>()
@@ -78,7 +87,10 @@ internal object MathUnicode {
             }
             index += width
         }
-        return Substitution(source.toString(), placeholders.entries.associate { (key, value) -> value.toString() to key })
+        val originals = placeholders.entries.associate { (key, value) ->
+            value.toString() to if (key == DECIMAL_COMMA) "," else key
+        }
+        return Substitution(source.toString(), originals)
     }
 
     private fun isSpace(codePoint: Int): Boolean =

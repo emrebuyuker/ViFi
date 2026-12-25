@@ -97,6 +97,11 @@ class PracticeSessionViewModel @AssistedInject constructor(
         analytics.trackScreen(AnalyticsScreen.PRACTICE_SESSION)
     }
 
+    /** Logged each time a question figure is opened full screen (iOS `screenView(name: "QuestionFigure")`). */
+    fun onFigureViewerShown() {
+        analytics.trackScreen(AnalyticsScreen.QUESTION_FIGURE)
+    }
+
     /** Starts the session once (the screen's effect runs again on every re-composition of a new entry). */
     fun onStart() {
         if (hasStarted) return

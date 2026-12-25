@@ -38,6 +38,7 @@ import com.salticusteam.vifi.core.designsystem.theme.ViFiThemePreviews
 import com.salticusteam.vifi.core.model.ArchivePath
 import com.salticusteam.vifi.core.model.ExamKind
 import com.salticusteam.vifi.core.model.ExamQuestion
+import com.salticusteam.vifi.core.model.QuestionFigure
 import com.salticusteam.vifi.feature.examviewer.ContactSupportAction
 import com.salticusteam.vifi.feature.examviewer.ScreenCaptureProtection
 
@@ -66,27 +67,32 @@ fun StructuredExamScreen(
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
 
     ScreenCaptureProtection {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                ViFiTopAppBar(
-                    title = state.title,
-                    onBack = onBack,
-                    // "Bize Ulaş" (iOS toolbar envelope, `exam.contact`): the file viewer's e-mail, with this exam.
-                    actions = { ContactSupportAction(supportPath = state.supportPath, testTag = "questions.contactSupport") },
-                )
-            },
-        ) { padding ->
-            StructuredExamContent(
-                state = state,
-                figureImages = figureImages,
-                onRetry = viewModel::load,
-                onToggleAnswer = viewModel::onToggleAnswer,
-                questionAdminAction = questionAdminAction?.let { action ->
-                    { question -> action(question, viewModel::load) }
+        QuestionFigureHost(figureImages = figureImages, onViewerShown = viewModel::onFigureViewerShown) { onOpenFigure ->
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    ViFiTopAppBar(
+                        title = state.title,
+                        onBack = onBack,
+                        // "Bize Ulaş" (iOS toolbar envelope, `exam.contact`): the file viewer's e-mail, with this exam.
+                        actions = {
+                            ContactSupportAction(supportPath = state.supportPath, testTag = "questions.contactSupport")
+                        },
+                    )
                 },
-                modifier = Modifier.padding(padding),
-            )
+            ) { padding ->
+                StructuredExamContent(
+                    state = state,
+                    figureImages = figureImages,
+                    onRetry = viewModel::load,
+                    onToggleAnswer = viewModel::onToggleAnswer,
+                    onOpenFigure = onOpenFigure,
+                    questionAdminAction = questionAdminAction?.let { action ->
+                        { question -> action(question, viewModel::load) }
+                    },
+                    modifier = Modifier.padding(padding),
+                )
+            }
         }
     }
 }
@@ -99,6 +105,7 @@ fun StructuredExamContent(
     onRetry: () -> Unit,
     onToggleAnswer: (order: Int) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenFigure: ((figure: QuestionFigure, number: Int) -> Unit)? = null,
     questionAdminAction: (@Composable (ExamQuestion) -> Unit)? = null,
 ) {
     val questions = state.questions
@@ -115,6 +122,7 @@ fun StructuredExamContent(
             questions = questions,
             figureImages = figureImages,
             onToggleAnswer = onToggleAnswer,
+            onOpenFigure = onOpenFigure,
             questionAdminAction = questionAdminAction,
             modifier = modifier,
         )
@@ -127,6 +135,7 @@ private fun QuestionList(
     questions: List<ExamQuestion>,
     figureImages: QuestionFigureImages,
     onToggleAnswer: (order: Int) -> Unit,
+    onOpenFigure: ((figure: QuestionFigure, number: Int) -> Unit)?,
     questionAdminAction: (@Composable (ExamQuestion) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -151,6 +160,7 @@ private fun QuestionList(
                 isAnswerRevealed = state.isAnswerRevealed(question.order),
                 onToggleAnswer = { onToggleAnswer(question.order) },
                 figureImages = figureImages,
+                onOpenFigure = onOpenFigure,
                 headerAction = questionAdminAction?.let { action -> { action(question) } },
                 // Cards wider than this are hard to read; tablets and landscape centre them.
                 modifier = Modifier.widthIn(max = READABLE_WIDTH),

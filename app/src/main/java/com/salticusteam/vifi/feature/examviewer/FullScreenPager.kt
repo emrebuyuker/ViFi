@@ -240,9 +240,9 @@ private fun PageFailure(message: String, onRetry: () -> Unit, onTap: () -> Unit)
     }
 }
 
-/** Hides the status and navigation bars while the controls are hidden; restores them when the pager closes. */
+/** Hides the status and navigation bars while [hidden]; restores them when the full-screen viewer closes. */
 @Composable
-private fun ImmersiveSystemBarsEffect(hidden: Boolean) {
+internal fun ImmersiveSystemBarsEffect(hidden: Boolean) {
     val window = LocalContext.current.findActivity()?.window ?: return
     DisposableEffect(window, hidden) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)

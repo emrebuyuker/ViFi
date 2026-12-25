@@ -73,9 +73,14 @@ internal object FormulaPlanner {
     }
 }
 
-// Added in 4.2.0 — one part of a paragraph: Markdown text or an inline formula.
+// Added in 4.2.0 — one part of a paragraph: text of one Markdown style or an inline formula.
 internal sealed interface ParagraphPart {
-    data class Text(val text: String) : ParagraphPart
+    /** Text whose Markdown is already parsed ([span] carries the styles, its text no markers). */
+    data class Text(val span: MarkdownSpan) : ParagraphPart {
+        constructor(text: String) : this(MarkdownSpan(text))
+
+        val text: String get() = span.text
+    }
     data class Inline(val latex: String) : ParagraphPart
 }
 
@@ -88,8 +93,16 @@ internal sealed interface RichBlock {
 // Added in 4.2.0 — splits a question's text into blocks (iOS `FormulaText.views(for:)` grouping).
 internal object RichBlocks {
 
+    /** Stands for a formula while the Markdown around it is parsed (private use: a word character to Markdown). */
+    private const val FORMULA_PLACEHOLDER = '\uE000'
+
+    /** A backtick that is not escaped already. */
+    private val BACKTICK = Regex("""(?<!\\)`""")
+
     /**
-     * Paragraphs between display formulas. Newlines at the very start or end of a paragraph are layout around a
+     * Paragraphs between display formulas. The Markdown is parsed over the whole text, each formula standing in as one
+     * character, so emphasis that opens before a formula and closes after it (`**m$^3$**`) is applied, not printed
+     * (4.3.0, iOS `FormulaText.pieces`). Newlines at the very start or end of a paragraph are layout around a
      * display formula, not content, and a paragraph left blank (no inline formula, only whitespace) is dropped.
      */
     fun build(text: String): List<RichBlock> {
@@ -104,19 +117,38 @@ internal object RichBlocks {
             parts = mutableListOf()
         }
 
-        for (run in MathTextTokenizer.tokenize(text)) {
-            when (run) {
-                is MathRun.Text -> parts += ParagraphPart.Text(run.text)
-                is MathRun.InlineMath -> parts += ParagraphPart.Inline(run.latex)
-                is MathRun.DisplayMath -> {
-                    flush()
-                    blocks += RichBlock.Display(run.latex)
+        val source = StringBuilder()
+        val formulas = ArrayDeque<MathRun>()
+        for (run in MathTextTokenizer.tokenize(text.filter { it != FORMULA_PLACEHOLDER })) {
+            if (run is MathRun.Text) {
+                source.append(escapingStrayBacktick(run.text))
+            } else {
+                source.append(FORMULA_PLACEHOLDER)
+                formulas += run
+            }
+        }
+        for (span in MarkdownInline.parse(source.toString())) {
+            span.text.split(FORMULA_PLACEHOLDER).forEachIndexed { index, piece ->
+                if (index > 0) {
+                    when (val formula = formulas.removeFirst()) {
+                        is MathRun.InlineMath -> parts += ParagraphPart.Inline(formula.latex)
+                        is MathRun.DisplayMath -> {
+                            flush()
+                            blocks += RichBlock.Display(formula.latex)
+                        }
+                        is MathRun.Text -> Unit // only formulas are queued
+                    }
                 }
+                if (piece.isNotEmpty()) parts += ParagraphPart.Text(span.copy(text = piece))
             }
         }
         flush()
         return blocks
     }
+
+    /** A lone backtick between two formulas is a stray apostrophe ("$H_2$`ye"), not code that runs on past them. */
+    private fun escapingStrayBacktick(text: String): String =
+        if (BACKTICK.findAll(text).count() % 2 == 0) text else BACKTICK.replace(text) { "\\`" }
 
     private fun isNewline(char: Char): Boolean = char == '\n' || char == '\r' || char == ' ' || char == ' '
 
@@ -126,7 +158,7 @@ internal object RichBlocks {
             val first = result.firstOrNull() as? ParagraphPart.Text ?: break
             val trimmed = first.text.trimStart(::isNewline)
             if (trimmed.isEmpty()) result.removeAt(0) else {
-                result[0] = ParagraphPart.Text(trimmed)
+                result[0] = ParagraphPart.Text(first.span.copy(text = trimmed))
                 break
             }
         }
@@ -134,7 +166,7 @@ internal object RichBlocks {
             val last = result.lastOrNull() as? ParagraphPart.Text ?: break
             val trimmed = last.text.trimEnd(::isNewline)
             if (trimmed.isEmpty()) result.removeAt(result.lastIndex) else {
-                result[result.lastIndex] = ParagraphPart.Text(trimmed)
+                result[result.lastIndex] = ParagraphPart.Text(last.span.copy(text = trimmed))
                 break
             }
         }

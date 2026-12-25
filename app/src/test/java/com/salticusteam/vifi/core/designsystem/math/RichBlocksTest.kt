@@ -78,4 +78,73 @@ class RichBlocksTest {
             RichBlocks.build("Fiyat \$5 ve \$6"),
         )
     }
+
+    @Test
+    fun `emphasis around a formula is applied not printed`() {
+        assertEquals(
+            listOf(
+                paragraph(
+                    ParagraphPart.Text("sızıntı miktarını "),
+                    ParagraphPart.Text(MarkdownSpan("m", bold = true)),
+                    ParagraphPart.Inline("^3"),
+                    ParagraphPart.Text(" cinsinden"),
+                ),
+            ),
+            RichBlocks.build("sızıntı miktarını **m\$^3\$** cinsinden"),
+        )
+        assertEquals(
+            listOf(
+                paragraph(
+                    ParagraphPart.Text("sonuç "),
+                    ParagraphPart.Inline("P = 14.4"),
+                    ParagraphPart.Text(MarkdownSpan(" t", bold = true)),
+                    ParagraphPart.Text(" olur"),
+                ),
+            ),
+            RichBlocks.build("sonuç **\$P = 14.4\$ t** olur"),
+        )
+    }
+
+    @Test
+    fun `emphasis runs on past a display formula`() {
+        assertEquals(
+            listOf(
+                paragraph(ParagraphPart.Text(MarkdownSpan("önce ", bold = true))),
+                RichBlock.Display("x = 1"),
+                paragraph(ParagraphPart.Text(MarkdownSpan(" sonra", bold = true)), ParagraphPart.Text(" düz")),
+            ),
+            RichBlocks.build("**önce \$\$x = 1\$\$ sonra** düz"),
+        )
+    }
+
+    @Test
+    fun `a star between two formulas stays a star`() {
+        assertEquals(
+            listOf(
+                paragraph(
+                    ParagraphPart.Inline("a"),
+                    ParagraphPart.Text(" * "),
+                    ParagraphPart.Inline("b"),
+                    ParagraphPart.Text(" çarpımı"),
+                ),
+            ),
+            RichBlocks.build("\$a\$ * \$b\$ çarpımı"),
+        )
+    }
+
+    @Test
+    fun `a backtick used as an apostrophe after a formula does not start code`() {
+        assertEquals(
+            listOf(
+                paragraph(
+                    ParagraphPart.Text("Hidrojen "),
+                    ParagraphPart.Inline("H_2O"),
+                    ParagraphPart.Text("`ya, karbon "),
+                    ParagraphPart.Inline("CO_2"),
+                    ParagraphPart.Text("`e dönüşür"),
+                ),
+            ),
+            RichBlocks.build("Hidrojen \$H_2O\$`ya, karbon \$CO_2\$`e dönüşür"),
+        )
+    }
 }

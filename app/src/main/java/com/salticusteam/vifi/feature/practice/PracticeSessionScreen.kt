@@ -51,8 +51,10 @@ import com.salticusteam.vifi.core.model.ExamType
 import com.salticusteam.vifi.core.model.PracticeQuestion
 import com.salticusteam.vifi.core.model.PracticeScope
 import com.salticusteam.vifi.core.model.PracticeSelection
+import com.salticusteam.vifi.core.model.QuestionFigure
 import com.salticusteam.vifi.feature.examviewer.ScreenCaptureProtection
 import com.salticusteam.vifi.feature.structuredexam.QuestionCard
+import com.salticusteam.vifi.feature.structuredexam.QuestionFigureHost
 import com.salticusteam.vifi.feature.structuredexam.QuestionFigureImages
 import com.salticusteam.vifi.feature.structuredexam.rememberQuestionFigureImages
 
@@ -90,16 +92,19 @@ fun PracticeSessionScreen(
     }
 
     ScreenCaptureProtection {
-        PracticeSessionContent(
-            state = state,
-            figureImages = figureImages,
-            onToggleAnswer = viewModel::onToggleAnswer,
-            onNext = viewModel::onNext,
-            onRestart = viewModel::onRestart,
-            onPaywall = viewModel::onPaywallClicked,
-            onFinish = onFinish,
-            onBack = onBack,
-        )
+        QuestionFigureHost(figureImages = figureImages, onViewerShown = viewModel::onFigureViewerShown) { onOpenFigure ->
+            PracticeSessionContent(
+                state = state,
+                figureImages = figureImages,
+                onToggleAnswer = viewModel::onToggleAnswer,
+                onNext = viewModel::onNext,
+                onRestart = viewModel::onRestart,
+                onPaywall = viewModel::onPaywallClicked,
+                onFinish = onFinish,
+                onBack = onBack,
+                onOpenFigure = onOpenFigure,
+            )
+        }
     }
 }
 
@@ -115,6 +120,7 @@ fun PracticeSessionContent(
     onFinish: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenFigure: ((figure: QuestionFigure, number: Int) -> Unit)? = null,
 ) {
     val current = state.current
     val showsQuestion = state.phase == PracticePhase.Question && current != null
@@ -138,6 +144,7 @@ fun PracticeSessionContent(
                     current = current,
                     figureImages = figureImages,
                     onToggleAnswer = onToggleAnswer,
+                    onOpenFigure = onOpenFigure,
                     modifier = contentModifier,
                 )
             } else {
@@ -178,6 +185,7 @@ private fun QuestionScreen(
     current: PracticeQuestion,
     figureImages: QuestionFigureImages,
     onToggleAnswer: () -> Unit,
+    onOpenFigure: ((figure: QuestionFigure, number: Int) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -201,6 +209,7 @@ private fun QuestionScreen(
                 isAnswerRevealed = state.isAnswerRevealed,
                 onToggleAnswer = onToggleAnswer,
                 figureImages = figureImages,
+                onOpenFigure = onOpenFigure,
                 title = stringResource(R.string.practice_session_question_title, state.questionNumber),
             )
         }

@@ -6,13 +6,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,6 +29,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -220,6 +228,40 @@ class QuestionRichTextTest {
         val readable = spoken.replace("⁠", "").replace(' ', ' ')
         assertFalse("placeholder character in \"$spoken\"", spoken.contains('�'))
         assertTrue("source missing in \"$readable\"", readable.contains("Eğer x^2 + 1 ise sonuç nedir?"))
+    }
+
+    @Test
+    fun textReplacedInPlace_drawsTheNewFormula() {
+        // The practice session's next question reuses the card: the old formula's bitmap must not stay (4.3.0).
+        var text by mutableStateOf("Değer \$\\sigma_c\$ olsun")
+        var instance by mutableIntStateOf(0)
+        composeRule.setContent {
+            MaterialTheme { Surface { Column(Modifier.width(300.dp)) { key(instance) { QuestionRichText(text = text) } } } }
+        }
+        composeRule.waitForIdle()
+
+        text = "Değer \$\\frac{4}{39}\$ olsun"
+        val replaced = composeRule.onNodeWithTag(FormulaTags.PARAGRAPH).captureToImage().asAndroidBitmap()
+        instance++
+        val fresh = composeRule.onNodeWithTag(FormulaTags.PARAGRAPH).captureToImage().asAndroidBitmap()
+
+        assertTrue("the replaced text still shows the previous formula", fresh.sameAs(replaced))
+    }
+
+    @Test
+    fun aDecimalComma_isDrawnWithoutASpaceAfterIt() {
+        MathTypesetter.init(InstrumentationRegistry.getInstrumentation().targetContext)
+        // Display style: LaTeX leaves no comma space in the smaller script styles anyway.
+        fun width(latex: String): Float = checkNotNull(MathTypesetter.layout(latex, 40f, display = true)) { latex }.width
+
+        listOf(
+            "4{,}39" to "4,39",
+            "-1{,}5 + 2{,}5" to "-1,5 + 2,5",
+            "\\frac{4{,}39}{2}" to "\\frac{4,39}{2}",
+        ).forEach { (decimal, list) ->
+            assertTrue("$decimal is as wide as $list", width(decimal) < width(list))
+        }
+        assertEquals("a comma is as wide as a point", width("4.39"), width("4{,}39"), PIXEL_TOLERANCE)
     }
 
     private companion object {

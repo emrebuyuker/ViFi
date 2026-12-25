@@ -35,22 +35,20 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
 import kotlin.math.max
 
-// Added in 4.2.0 — the Markdown inline subset as an AnnotatedString (iOS `FormulaText.markdown`).
-internal fun AnnotatedString.Builder.appendMarkdown(text: String, baseSp: Float) {
-    for (span in MarkdownInline.parse(text)) {
-        if (span.isPlain) {
-            append(span.text)
-            continue
-        }
-        val style = SpanStyle(
-            fontWeight = if (span.bold) FontWeight.Bold else null,
-            fontStyle = if (span.italic) FontStyle.Italic else null,
-            textDecoration = if (span.strikethrough) TextDecoration.LineThrough else null,
-            fontFamily = if (span.code) FontFamily.Monospace else null,
-            fontSize = if (span.code) (baseSp * CODE_SIZE_FACTOR).sp else TextUnit.Unspecified,
-        )
-        withStyle(style) { append(span.text) }
+// Added in 4.2.0 — one run of the Markdown inline subset with its styles (iOS `FormulaText.markdown`).
+internal fun AnnotatedString.Builder.appendSpan(span: MarkdownSpan, baseSp: Float) {
+    if (span.isPlain) {
+        append(span.text)
+        return
     }
+    val style = SpanStyle(
+        fontWeight = if (span.bold) FontWeight.Bold else null,
+        fontStyle = if (span.italic) FontStyle.Italic else null,
+        textDecoration = if (span.strikethrough) TextDecoration.LineThrough else null,
+        fontFamily = if (span.code) FontFamily.Monospace else null,
+        fontSize = if (span.code) (baseSp * CODE_SIZE_FACTOR).sp else TextUnit.Unspecified,
+    )
+    withStyle(style) { append(span.text) }
 }
 
 private const val CODE_SIZE_FACTOR = 0.92f
@@ -248,7 +246,7 @@ private class BuiltText(val text: AnnotatedString, val inline: Map<String, Inlin
 
 // Added in 4.2.0 — a paragraph of Markdown text with inline formulas flowing on the baseline.
 /**
- * [parts] drawn as one `Text`: Markdown runs as styled spans, each inline formula as an inline box (`Placeholder` +
+ * [parts] drawn as one `Text`: text parts as styled spans, each inline formula as an inline box (`Placeholder` +
  * `AboveBaseline`) so it moves with the words and wraps like a word; a formula wider than [lineWidthPx] becomes its
  * [MathLineBreaker] pieces joined by spaces, a piece still too wide shrinks to the line, one that cannot be typeset is
  * its `$…$` source. [style] already carries the resolved size and colour; the line height grows so no formula's
@@ -291,7 +289,7 @@ private fun buildParagraph(
             when (part) {
                 is ParagraphPart.Text -> {
                     val text = if (dropLeadingSpace) part.text.removePrefix(SPACE) else part.text
-                    appendMarkdown(text, metrics.designSp)
+                    appendSpan(part.span.copy(text = text), metrics.designSp)
                     dropLeadingSpace = false
                 }
                 is ParagraphPart.Inline -> {

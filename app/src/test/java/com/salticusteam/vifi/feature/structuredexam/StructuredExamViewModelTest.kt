@@ -202,6 +202,16 @@ class StructuredExamViewModelTest {
         )
     }
 
+    @Test
+    fun `opening a figure full screen is reported as its own screen`() = runTest {
+        viewModel(FakeExamQuestionReader()).onFigureViewerShown()
+
+        assertEquals(
+            listOf(AnalyticsScreen.QUESTION_FIGURE),
+            analytics.events.filterIsInstance<AnalyticsEvent.ScreenView>().map { it.name },
+        )
+    }
+
     // --- Helpers ---
 
     private fun viewModel(reader: FakeExamQuestionReader, handle: SavedStateHandle = SavedStateHandle()) =

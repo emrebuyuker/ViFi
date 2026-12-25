@@ -13,6 +13,10 @@
     <string name="structured_exam_solution_step_marker">%1$d.</string>
     <string name="structured_exam_ai_note">Bu çözüm yapay zekâ ile hazırlanmış ve incelenmiştir.</string>
     <string name="structured_exam_figure_failed">Şekil yüklenemedi</string>
+    <!-- Added in 4.3.0 — a loaded figure opens full screen: the hint under it, its TalkBack name and action. -->
+    <string name="structured_exam_figure_enlarge">Büyüt</string>
+    <string name="structured_exam_figure_number">Şekil %1$d</string>
+    <string name="structured_exam_figure_open">Şekli tam ekran aç</string>
 
     <!-- The format badge of a structured exam (Browse row, recent card), in place of "Görsel" / "PDF". -->
     <string name="structured_exam_badge">Sorular</string>

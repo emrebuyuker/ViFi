@@ -1,11 +1,16 @@
 package com.salticusteam.vifi.feature.structuredexam
 
+import android.view.WindowManager
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.hilt.work.HiltWorkerFactory
 import com.salticusteam.vifi.core.data.repository.fake.FakePoolIndexReader
 import com.salticusteam.vifi.core.data.repository.fake.SampleQuestions
@@ -20,6 +25,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import javax.inject.Inject
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -70,6 +76,30 @@ class StructuredExamUiTest {
     }
 
     @Test
+    fun aFigureOpensFullScreen_insideTheCaptureProtectedWindow() {
+        MockApp.launch().use { scenario ->
+            openLesson()
+            composeRule.tapWhenSingle(EXAM_ROW)
+            composeRule.waitForTag("questions.list")
+            composeRule.onNodeWithTag("questions.list").performScrollToNode(hasTestTag("questions.card.3"))
+            composeRule.waitUntil(FIGURE_TIMEOUT_MILLIS) {
+                composeRule.onAllNodes(hasTestTag("questions.figure.3.1") and hasContentDescription("Şekil 1"))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+
+            composeRule.onNodeWithTag("questions.figure.3.1").performScrollTo().performClick()
+
+            composeRule.waitForTag("questions.figureViewer.image")
+            scenario.onActivity { activity ->
+                val isSecure = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+                assertTrue("the open figure can be captured", isSecure)
+            }
+            composeRule.tapWhenSingle("questions.figureViewer.close")
+            composeRule.waitForTag("questions.card.3")
+        }
+    }
+
+    @Test
     fun structuredExamRowShowsItsQuestionCount() {
         MockApp.launch().use {
             openLesson()
@@ -114,6 +144,7 @@ class StructuredExamUiTest {
     private companion object {
         const val EXAM_ROW = "row.2003 FİNAL"
         const val BACKS_TO_HOME = 5
+        const val FIGURE_TIMEOUT_MILLIS = 10_000L
         val RECENT_CARD = "home.recent." + listOf(
             "kocaeli-universitesi",
             "kocaeli-muhendislik",

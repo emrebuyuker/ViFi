@@ -10,6 +10,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -197,9 +198,13 @@ internal fun FormulaGlyph(
 
 @Composable
 private fun rememberFormulaBitmap(layout: MathLayout, argb: Int): State<FormulaBitmap?> {
-    val key = BitmapKey(layout.key, argb)
-    return produceState(initialValue = MathTypesetter.cachedBitmap(key), key) {
-        if (value == null) value = withContext(Dispatchers.Default) { MathTypesetter.bitmap(layout, argb) }
+    val bitmapKey = BitmapKey(layout.key, argb)
+    // A state per formula: `produceState` keeps its old value when only its key changes, so text replaced in place
+    // (the next practice question, an edited one) would go on showing the previous formula's bitmap.
+    return key(bitmapKey) {
+        produceState(initialValue = MathTypesetter.cachedBitmap(bitmapKey), bitmapKey) {
+            if (value == null) value = withContext(Dispatchers.Default) { MathTypesetter.bitmap(layout, argb) }
+        }
     }
 }
 

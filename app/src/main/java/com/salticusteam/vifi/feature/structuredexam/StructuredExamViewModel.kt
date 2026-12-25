@@ -112,6 +112,11 @@ class StructuredExamViewModel @AssistedInject constructor(
         analytics.trackScreen(AnalyticsScreen.STRUCTURED_EXAM)
     }
 
+    /** Logged each time a question figure is opened full screen (iOS `screenView(name: "QuestionFigure")`). */
+    fun onFigureViewerShown() {
+        analytics.trackScreen(AnalyticsScreen.QUESTION_FIGURE)
+    }
+
     /** The route's arguments: the exam's path and its original file kind. */
     @AssistedFactory
     interface Factory {

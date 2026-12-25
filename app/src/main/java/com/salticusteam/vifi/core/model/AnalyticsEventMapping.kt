@@ -147,6 +147,9 @@ object AnalyticsScreen {
 
     // Added in 4.2.0 — the structured exam's question screen (iOS `screenView(name: "StructuredExam")`).
     const val STRUCTURED_EXAM = "StructuredExam"
+
+    // Added in 4.3.0 — a question figure opened full screen (iOS `screenView(name: "QuestionFigure")`).
+    const val QUESTION_FIGURE = "QuestionFigure"
 }
 
 // Added in 2.5 — fixed values of event parameters that iOS reports as plain strings.

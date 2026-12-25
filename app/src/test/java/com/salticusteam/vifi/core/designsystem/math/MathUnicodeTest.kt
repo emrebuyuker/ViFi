@@ -120,4 +120,27 @@ class MathUnicodeTest {
         assertTrue(MathUnicode.needsSubstitution("ö"))
         assertTrue(!MathUnicode.needsSubstitution("""\frac{1}{2}"""))
     }
+
+    @Test
+    fun `a decimal comma travels as one symbol and comes back without its braces`() {
+        listOf(
+            """4{,}39""" to """4,39""",
+            """x^{0{,}5}""" to """x^{0,5}""",
+            """\frac{4{,}39}{2{,}1}""" to """\frac{4,39}{2,1}""",
+            """\text{4{,}39 ölçü}""" to """\text{4,39 ölçü}""",
+            """\mathrm{4{,}39}""" to """\mathrm{4,39}""",
+            """4{,}x""" to """4,x""",
+        ).forEach { (latex, drawn) ->
+            val substitution = substitute(latex)
+            assertTrue(latex, !substitution.source.contains(','))
+            assertEquals(latex, drawn, restored(substitution))
+        }
+    }
+
+    @Test
+    fun `a separating comma and set braces are left alone`() {
+        listOf("""(1,2)""", """\{,\}""", """f_{,x}""").forEach { latex ->
+            assertEquals(latex, latex, substitute(latex).source)
+        }
+    }
 }

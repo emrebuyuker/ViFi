@@ -46,6 +46,7 @@ import com.salticusteam.vifi.core.designsystem.math.QuestionRichText
 import com.salticusteam.vifi.core.designsystem.theme.ViFiTheme
 import com.salticusteam.vifi.core.designsystem.theme.ViFiThemePreviews
 import com.salticusteam.vifi.core.model.ExamQuestion
+import com.salticusteam.vifi.core.model.QuestionFigure
 import com.salticusteam.vifi.core.util.MathTextTokenizer
 
 /**
@@ -57,10 +58,11 @@ import com.salticusteam.vifi.core.util.MathTextTokenizer
  * button ([onToggleAnswer]). Draw it inside the screen's `ScreenCaptureProtection`, never into a bitmap.
  *
  * TalkBack reads two elements per card, in words instead of LaTeX: the question (`speech`, "Şekil var.", the
- * choices) and — only while revealed — the answer (`answer.speech`, the steps, the note). The heading is a heading.
+ * choices), each loaded figure as a button ("Şekil 1") when it can be opened, and — only while revealed — the answer (`answer.speech`, the steps, the note). The heading is a heading.
  *
  * @param title the heading; `null` is the exam's own numbering ("4. Soru"). Practice passes its running number.
  * @param sourceLine an optional line under the heading (practice: "BOZOK ÜNİVERSİTESİ · 2019 FİNAL").
+ * @param onOpenFigure opens a loaded figure full screen (4.3.0, [QuestionFigureHost]); `null` = figures do not open.
  * @param headerAction a slot above the card, outside its content, aligned to the end (the admin "Yönetici" menu).
  */
 @Composable
@@ -72,6 +74,7 @@ fun QuestionCard(
     modifier: Modifier = Modifier,
     title: String? = null,
     sourceLine: String? = null,
+    onOpenFigure: ((figure: QuestionFigure, number: Int) -> Unit)? = null,
     headerAction: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -111,7 +114,12 @@ fun QuestionCard(
                         )
                     }
                 }
-                QuestionSection(question = question, isAnswerRevealed = isAnswerRevealed, figureImages = figureImages)
+                QuestionSection(
+                    question = question,
+                    isAnswerRevealed = isAnswerRevealed,
+                    figureImages = figureImages,
+                    onOpenFigure = onOpenFigure,
+                )
                 if (isAnswerRevealed) AnswerSection(question = question)
                 RevealButton(order = question.order, isAnswerRevealed = isAnswerRevealed, onClick = onToggleAnswer)
             }
@@ -121,7 +129,12 @@ fun QuestionCard(
 
 /** The question text, its figures and its choices: one TalkBack element reading the question's speech. */
 @Composable
-private fun QuestionSection(question: ExamQuestion, isAnswerRevealed: Boolean, figureImages: QuestionFigureImages) {
+private fun QuestionSection(
+    question: ExamQuestion,
+    isAnswerRevealed: Boolean,
+    figureImages: QuestionFigureImages,
+    onOpenFigure: ((figure: QuestionFigure, number: Int) -> Unit)?,
+) {
     val speech = questionSpeech(question)
     Column(
         modifier = Modifier
@@ -131,8 +144,14 @@ private fun QuestionSection(question: ExamQuestion, isAnswerRevealed: Boolean, f
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         QuestionRichText(text = question.text, style = MaterialTheme.typography.bodyLarge)
-        question.figures.forEach { figure ->
-            QuestionFigureImage(figure = figure, images = figureImages)
+        question.figures.forEachIndexed { index, figure ->
+            QuestionFigureImage(
+                figure = figure,
+                number = index + 1,
+                images = figureImages,
+                onOpen = onOpenFigure?.let { open -> { open(figure, index + 1) } },
+                modifier = Modifier.testTag("questions.figure.${question.order}.${index + 1}"),
+            )
         }
         question.choices.forEach { choice ->
             val isCorrect = isAnswerRevealed && choice.label == question.answer.choice

@@ -1,14 +1,21 @@
 package com.salticusteam.vifi.feature.structuredexam
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,11 +26,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.ImageLoader
@@ -72,21 +84,59 @@ fun rememberQuestionFigureImages(): QuestionFigureImages {
  * The placeholder keeps the figure's aspect ratio (height / width clamped to 0.1…2, 2/3 when unknown) so the card does
  * not jump on load. Opaque white with 8 dp corners like the page it came from; the TalkBack text is the card's
  * ("Şekil var."), so the image itself carries none.
+ *
+ * With [onOpen] (4.3.0) a tap on the loaded figure or on the "Büyüt" hint under it opens it full screen; TalkBack
+ * reads it as the button "Şekil [number]". The hint sits outside the figure so it never covers exam content, and
+ * keeps its space before the load so the card does not jump.
  */
 @Composable
 internal fun QuestionFigureImage(
     figure: QuestionFigure,
+    number: Int,
     images: QuestionFigureImages,
+    onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val url = remember(figure.storagePath, images) { images.url(figure) }
     val loader = images.imageLoader
-    val context = LocalContext.current
     var phase by remember(url) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
     val failed = url == null || loader == null || phase is AsyncImagePainter.State.Error
+    val isLoaded = !failed && phase is AsyncImagePainter.State.Success
+    val name = stringResource(R.string.structured_exam_figure_number, number)
+    val opening = if (onOpen != null && isLoaded) {
+        Modifier
+            .clip(FIGURE_SHAPE)
+            .clickable(
+                onClickLabel = stringResource(R.string.structured_exam_figure_open),
+                role = Role.Button,
+                onClick = onOpen,
+            )
+            .semantics { contentDescription = name }
+    } else {
+        Modifier
+    }
 
+    Column(modifier = modifier.fillMaxWidth().then(opening), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FigurePage(figure = figure, url = url, loader = loader, phase = phase, failed = failed, onPhase = { phase = it })
+        if (onOpen != null) {
+            EnlargeHint(modifier = Modifier.align(Alignment.End).alpha(if (isLoaded) 1f else 0f))
+        }
+    }
+}
+
+/** The white page with the figure, its spinner or "Şekil yüklenemedi". */
+@Composable
+private fun FigurePage(
+    figure: QuestionFigure,
+    url: String?,
+    loader: ImageLoader?,
+    phase: AsyncImagePainter.State,
+    failed: Boolean,
+    onPhase: (AsyncImagePainter.State) -> Unit,
+) {
+    val context = LocalContext.current
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f / figure.heightRatio())
             .clip(FIGURE_SHAPE)
@@ -108,7 +158,7 @@ internal fun QuestionFigureImage(
                 contentDescription = null,
                 imageLoader = loader,
                 contentScale = ContentScale.Fit,
-                onState = { phase = it },
+                onState = onPhase,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -127,6 +177,28 @@ internal fun QuestionFigureImage(
                 color = VifiAlwaysBlack.copy(alpha = FAILURE_TEXT_ALPHA),
             )
         }
+    }
+}
+
+/** "Büyüt" with a magnifier under the figure; the figure's own button speaks for it. */
+@Composable
+private fun EnlargeHint(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.ZoomIn,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = stringResource(R.string.structured_exam_figure_enlarge),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
