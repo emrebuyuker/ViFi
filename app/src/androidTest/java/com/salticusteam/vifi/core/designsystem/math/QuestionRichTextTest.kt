@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -230,6 +231,8 @@ class QuestionRichTextTest {
         assertTrue("source missing in \"$readable\"", readable.contains("Eğer x^2 + 1 ise sonuç nedir?"))
     }
 
+    // captureToImage needs PixelCopy's window variant (API 26).
+    @SdkSuppress(minSdkVersion = 26)
     @Test
     fun textReplacedInPlace_drawsTheNewFormula() {
         // The practice session's next question reuses the card: the old formula's bitmap must not stay (4.3.0).

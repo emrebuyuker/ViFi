@@ -2,7 +2,11 @@
 
 Üniversitelerin geçmiş sınavlarını tek yerde toplayan sınav arşivi uygulamasının Android istemcisi.
 
-> **Durum (21 Kasım 2026) — 4.2.0 (22) geliştirmede:** `v-4.2.0` dalında iOS `v-4.2.0` paritesi: **soru soru sınavlar**
+> **Durum (26 Aralık 2026) — 4.3.0 (23) hazırlanıyor, Play'e gönderilmedi:** `v-4.3.0` dalında soru şekli büyütme ve soru
+> metni çizim düzeltmeleri (iOS 4.3.0 paritesi + pratik modunda kalan eski formül hatası). Yayındaki sürüm 4.2.0 (22)
+> (24 Kasım 2026, iOS ile aynı gün). Yayın, ürün sahibinin açık onayıyla yapılır.
+>
+> **4.2.0 (22) (21 Kasım 2026'daki geliştirme kaydı):** `v-4.2.0` dalında iOS `v-4.2.0` paritesi: **soru soru sınavlar**
 > (yapay zekâ ile dönüştürülmüş sınav sayfa yerine soru kartlarıyla açılır; Markdown + LaTeX formül, şıklar, şekil,
 > "Cevabı Göster"), **"Sınava gir" pratik modu** (ders → tür → kapsam; ücretsizde günde 5 soru, Premium sınırsız),
 > **iki aşamalı moderasyon** (1. onay coin verir ve dönüştürmeyi başlatır, 2. onay yayınlar) + admin dönüştürme
@@ -12,7 +16,6 @@
 > doğrulaması ortak depoda ayrı dalda (`SRV-01` tamam); deploy (`SRV-02`) ürün sahibinin açık onayını bekliyor. Yayın
 > iOS ile aynı gün, ürün sahibinin kararıyla yapılır. İş listesi: [`ANDROID-4.2.0-ROADMAP.md`](ANDROID-4.2.0-ROADMAP.md)
 > + olgu eki [`ANDROID-4.2.0-DETAIL.md`](ANDROID-4.2.0-DETAIL.md); Play politikası: [`PLAY-POLICY-4.2.0.md`](PLAY-POLICY-4.2.0.md).
-> Yayındaki sürüm hâlâ 4.1.0 (21).
 >
 > **Durum (31 Ekim 2026):** Uygulama **Kotlin + Jetpack Compose + MVVM + Hilt** üzerinde (eski Java/Activity kodu
 > silindi, FM-23). **Phone Auth (+90)**, oturum + profil kapısı, **canlı arşiv** (isimli `vifi` Firestore), profil
@@ -110,7 +113,7 @@ göre yazılır; eski Java/Activity ekranlar yol haritasına göre göç ettiril
 | Konu | Değer |
 |---|---|
 | **Dil/UI** | Kotlin + Compose (eski Java/XML ekranlar FM-23'te silindi); tek `app/MainActivity` + `AppRoot` + `ViFiNavHost` |
-| **Uygulama** | `com.salticusteam.vifi`, `versionName 4.2.0` (iOS ile aynı seri), `versionCode 22`, `compileSdk/targetSdk 36`, `minSdk 24` |
+| **Uygulama** | `com.salticusteam.vifi`, `versionName 4.3.0` (iOS ile aynı seri), `versionCode 23`, `compileSdk/targetSdk 36`, `minSdk 24` |
 | **Soru ekranı (4.2.0)** | `feature/structuredexam` (`StructuredExamScreen`, `StructuredExamViewModel`, `QuestionCard`, `QuestionFigureImage`); `questions` okuması (`examId` + `order`, indeks); yönlendirme `ExamRouting` (`format == structured` ve `questionCount > 0`) — özetsiz açılışta belge structured çıkarsa soru ekranına yer değiştirir (`ExamViewerViewModel`); `FLAG_SECURE` (`ScreenCaptureProtection`) soru içeriğinde de açık; kilitli sınav soru ekranına ulaşmaz. **4.3.0:** yüklenen şekle (ya da altındaki "Büyüt"e) dokununca `QuestionFigureViewer` tam ekran açılır (Telephoto; iki parmak / çift dokunuş). `QuestionFigureHost` onu ekranın kendi penceresinde, `ScreenCaptureProtection` **içinde** çizer (Dialog kullanma: ayrı pencere korumasız kalır); etiketler `questions.figure.<n>.<k>`, `questions.figureViewer`, `questions.figureViewer.close` |
 | **Formül (4.2.0)** | AndroidMath `v1.1.0` (JitPack, yalnız `settings.gradle`'da kapsamlı) + uygulama içi Unicode yaması; `core/designsystem/math` (`QuestionRichText`, `FormulaText`/`FormulaView`, `MathTypesetter` + Compose `Canvas`, `MathLineBreaker`, `LatexCompatibility` tablosu, Markdown satır içi alt kümesi, önbellek); R8 keep kuralı (`com.pvporbit.freetype`) release için zorunlu. **4.3.0:** Markdown bütün metin üzerinde ayrıştırılır, formüller yer tutucu harfle taşınır (`RichBlocks`; `**m$^3$**` yıldız göstermez); `{,}` ondalık virgüldür, aralıksız çizilir (`MathUnicode`); formül resmi `key` ile formüle bağlıdır (`FormulaView`), yoksa yerinde değişen metin önceki formülü gösterir |
 | **Pratik (4.2.0)** | `feature/practice` (`PracticeEntry`, `PracticeSetupScreen`, `PracticeSessionScreen`, ViewModel'ler); `core/data/practice` — `questionPoolIndex/<subjectId>` tek okuma (düğme görünürlüğü + sayılar), `nextPracticeQuestions` callable (`exclude` ≤ 300, `count` 1…10, `subscriptionProof` her çağrıda: Play aboneliğinin `{platform, purchaseToken, productId}` kanıtı); limit → paywall; havuz bitince "Baştan başla" |
@@ -268,5 +271,5 @@ Projeyi modernize et / Firestore'a taşı.
 
 ---
 
-**Son güncelleme:** 21 Kasım 2026
-**Proje:** ViFi Android (`com.salticusteam.vifi`, v4.1.0 (21) 31 Ekim 2026'dan beri üretimde — hedefli bildirim sistemi; 4.2.0 (22) `v-4.2.0` dalında geliştirmede; giriş, arşiv, görüntüleyiciler, coin, Premium, bildirim, profil ve Hesap hazır)
+**Son güncelleme:** 26 Aralık 2026
+**Proje:** ViFi Android (`com.salticusteam.vifi`, v4.2.0 (22) 24 Kasım 2026'dan beri üretimde; 4.3.0 (23) `v-4.3.0` dalında hazırlanıyor; giriş, arşiv, görüntüleyiciler, coin, Premium, bildirim, profil ve Hesap hazır)

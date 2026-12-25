@@ -206,6 +206,16 @@ ViFi bağımsız bir uygulamadır; listelenen üniversitelerle resmi bir bağlan
 Görüş ve önerilerin için: buyukeryazilim@gmail.com
 ```
 
+**Sürüm notları** (4.3.0 taslağı, en çok 500 karakter; 247 karakter; Console'a girilmedi). iOS 4.3.0 "Yenilikler" taslağından
+farkı: son satır hatası Android'de yoktu, yerine pratik modundaki formül düzeltmesi yazılır.
+
+```
+• Soru şekillerini büyüt: şekle dokun, tam ekran aç ve yakınlaştır.
+• Sınava gir: yeni soruya geçince bazı formüllerin önceki sorudan kalması düzeltildi.
+• Formüller ve kalın yazılar daha düzgün gösteriliyor.
+• Hata düzeltmeleri ve iyileştirmeler.
+```
+
 **Sürüm notları** (4.2.0 önerisi, en çok 500 karakter; 482 karakter). İçerik iOS 4.2.0 (13) App Store "Yenilikler"
 taslağıyla aynı (iOS `README.md`, `b2a1b34`), madde biçimi de aynı; Play notlarda satır sonunu korur. Sınıra yakın:
 bir kelime eklenecekse önce "Hata düzeltmeleri ve iyileştirmeler." satırı çıkarılabilir (satır sonuyla 39 karakter). "Premium'da sınırsız"

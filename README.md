@@ -1,12 +1,15 @@
 # ViFi Android
 
 Üniversitelerin geçmiş sınavlarını tek yerde toplayan sınav arşivi uygulamasının Android istemcisi.
-**Kotlin + Jetpack Compose + MVVM + Hilt** üzerinde; sürüm serisi iOS ile aynıdır. Yayındaki sürüm **4.1.0 (21)**
-(31 Ekim 2026'dan beri üretimde, `v-4.1.0` dalı): iOS `v-4.1.0`'ın hedefli bildirim sistemi.
+**Kotlin + Jetpack Compose + MVVM + Hilt** üzerinde; sürüm serisi iOS ile aynıdır. Yayındaki sürüm **4.2.0 (22)**
+(24 Kasım 2026'dan beri, iOS ile aynı gün).
 
-**4.2.0 (22) geliştirmede** (`v-4.2.0` dalı, iOS `v-4.2.0` paritesi): soru soru sınavlar (LaTeX formül için AndroidMath,
-JitPack), "Sınava gir" pratik modu, iki aşamalı moderasyon ve admin dönüştürme. Yayın iOS ile aynı gün, ürün sahibinin
-kararıyla yapılır.
+**4.3.0 (23) hazırlanıyor, Play'e gönderilmedi** (`v-4.3.0` dalı): soru şekli tam ekran açılıp yakınlaştırılır; pratik modunda
+sıradaki sorunun önceki sorunun formüllerini göstermesi, formül içeren kalın yazıdaki `**` işaretleri ve ondalık virgülden
+sonraki boşluk düzeltildi. Yalnız istemci değişikliği.
+
+**4.2.0 (22)** (`v-4.2.0` dalı, iOS `v-4.2.0` paritesi): soru soru sınavlar (LaTeX formül için AndroidMath,
+JitPack), "Sınava gir" pratik modu, iki aşamalı moderasyon ve admin dönüştürme.
 
 - 4.2.0 iş listesi: [`ANDROID-4.2.0-ROADMAP.md`](ANDROID-4.2.0-ROADMAP.md), olgu eki [`ANDROID-4.2.0-DETAIL.md`](ANDROID-4.2.0-DETAIL.md)
 - 4.2.0 Play politikası kontrolü: [`PLAY-POLICY-4.2.0.md`](PLAY-POLICY-4.2.0.md)
